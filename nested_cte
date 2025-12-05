@@ -1,0 +1,57 @@
+-- find the total sales fro each customer
+with cte_total_sales as
+(
+select
+customerid,
+sum(Sales) as total_sales
+ from salesdb. orders
+ group by customerid
+), 
+
+-- second cte - find the last order date for each customer
+cte_last_order as 
+(
+select
+customerid,
+max(orderdate) as last_order
+from salesdb.orders
+group by customerid
+),
+-- third cte - rank cutomers based on total sales per customers
+cte_customer_rank as 
+(
+select
+customerid,
+total_sales,
+rank() over(order by total_sales desc) as customer_rank
+from cte_total_sales
+),
+-- fourth cte - segment cutomers based on their total sales
+cte_customer_segment as 
+(
+select
+customerid,
+case when total_sales > 100 then 'high'
+		when total_sales > 80 then 'medium'
+        else 'low'
+        end customer_segments
+  from   cte_total_sales     
+) 
+-- main query
+select
+c.customerid, 
+c.firstname, 
+c.lastname,
+cts.total_sales,
+clo.last_order,
+ccr.  customer_rank,
+ccs. customer_segments
+from salesdb. customers c
+left join cte_total_sales cts
+on c. customerid = cts. customerid
+left join cte_last_order clo
+on c. customerid = clo. customerid
+left join cte_customer_rank ccr
+on c. customerid = ccr. customerid
+left join cte_customer_segment ccs
+on  c. customerid = ccs. customerid
